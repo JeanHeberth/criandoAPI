@@ -1,45 +1,22 @@
 spring:
   config:
-    import: optional:file:.env[.properties]
+    # A ordem importa: o que vem do Consul sobrescreve o .env e este arquivo.
+    import:
+      - optional:file:.env[.properties]
+      - optional:consul:${CONSUL_HOST:localhost}:${CONSUL_PORT:8500}/criandoAPI
   application:
     name: criandoAPI
-  datasource:
-    driver-class-name: com.mysql.cj.jdbc.Driver
-    url: ${DB_URL:jdbc:mysql://localhost:3306/apiParaEstudoDeAutomacao?createDatabaseIfNotExist=true&useTimezone=true&serverTimezone=UTC}
-    username: ${DB_USERNAME:root}
-    password: ${DB_PASSWORD:}
-  jpa:
-    show-sql: false
-    open-in-view: false
-    hibernate:
-      ddl-auto: validate
-    properties:
-      hibernate:
-        dialect: org.hibernate.dialect.MySQLDialect
-        format_sql: true
-  flyway:
-    enabled: true
-    baseline-on-migrate: ${FLYWAY_BASELINE_ON_MIGRATE:false}
-    baseline-version: 1
-  jackson:
-    time-zone: UTC
-    default-property-inclusion: non_null
-  data:
-    web:
-      pageable:
-        default-page-size: 10
-        max-page-size: 100
-        one-indexed-parameters: false
-
-server:
-  port: ${SERVER_PORT:8087}
-  servlet:
-    context-path: ${SERVER_SERVLET_CONTEXT_PATH:/criandoAPI}
+  cloud:
+    consul:
+      config:
+        # Lê a chave criandoAPI/application do KV, com o conteúdo em YAML.
+        format: yaml
+        data-key: application
+        watch:
+          enabled: false
 
 api:
   version-prefix: ${API_VERSION_PREFIX:/v1}
-  manutencao:
-    enabled: ${API_MANUTENCAO_ENABLED:true}
 
 management:
   endpoints:
@@ -53,13 +30,9 @@ management:
   health:
     db:
       enabled: true
-
-logging:
-  level:
-    org.hibernate.SQL: WARN
-    org.hibernate.orm.jdbc.bind: OFF
-  pattern:
-    level: "%5p [requestId=%X{requestId:-}]"
+    # O Consul fora do ar não deve, por si só, derrubar o health da API.
+    consul:
+      enabled: false
 
 springdoc:
   swagger-ui:
@@ -67,4 +40,3 @@ springdoc:
   api-docs:
     path: ${api.version-prefix:/v1}/api-docs
   show-actuator: true
-

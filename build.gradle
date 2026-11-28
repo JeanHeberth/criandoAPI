@@ -41,12 +41,19 @@ repositories {
     maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
 }
 
+dependencyManagement {
+    imports {
+        mavenBom 'org.springframework.cloud:spring-cloud-dependencies:2025.1.5'
+    }
+}
+
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'org.springframework.boot:spring-boot-starter-jdbc'
     implementation 'org.springframework.boot:spring-boot-starter-validation'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springframework.cloud:spring-cloud-starter-consul-config'
 
     implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.0'
 
@@ -83,6 +90,11 @@ war {
 bootWar {
     enabled = true
     archiveFileName = "${project.name}.war"
+}
+
+// Testes não dependem do Consul local: usam apenas a configuração do próprio projeto.
+tasks.withType(Test).configureEach {
+    systemProperty 'spring.cloud.consul.enabled', 'false'
 }
 
 tasks.named('test') {
